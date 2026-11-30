@@ -172,6 +172,12 @@ changelog:
     exclude: ['^docs:', '^test:', '^chore:', Merge pull request]
 
 release:
+  # Created as a draft, and published by release.yml only after it has read
+  # the header of every binary in every uploaded archive and found each one
+  # built for the platform in the archive's name. A release that fails that
+  # check stays a draft nobody can download.
+  draft: true
+
   # The generated list below is every commit in the range, which for a first
   # release is 77 of them. CHANGELOG.md is the version written for someone
   # deciding whether to upgrade, so point at it before the wall of subjects.

@@ -60,3 +60,26 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # goreleaser publishes the release as a draft (see `release.draft` in
+      # .goreleaser.yaml), so nobody can download it until these checks pass.
+      # A checksum proves an archive was not altered after it was built, not
+      # that it holds the right binary — issue #38 was a report of exactly that
+      # shape. So check the binary headers, twice: in dist/, which is what was
+      # built and signed, and in the draft itself, which is what users get.
+      - name: every binary is built for the platform its archive names
+        run: go run ./internal/tools/verifyarchives dist
+      - name: the uploaded assets are the ones that were checked
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          assets=$(mktemp -d)
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$assets"
+          go run ./internal/tools/verifyarchives "$assets"
+          cmp "$assets/checksums.txt" dist/checksums.txt
+      - name: publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

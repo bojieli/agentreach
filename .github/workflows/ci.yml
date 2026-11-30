@@ -294,6 +294,13 @@ jobs:
           # operator's target is a POSIX host.
           unzip -l dist/reach_*_windows_amd64.zip | grep -q reach-helper-linux-amd64 || {
             echo "::error::the windows archive has no helper for a POSIX target"; exit 1; }
+      # An archive's name is a template and its contents come from the build
+      # matrix; nothing in goreleaser checks that the two agree. Issue #38 was
+      # a report of an arm64 reach.exe in the windows_amd64 zip — with a
+      # checksum that matched, because checksums prove integrity, not
+      # platform. Read every binary's header and compare it to the name.
+      - name: every binary is built for the platform its archive names
+        run: go run ./internal/tools/verifyarchives dist
       # An image that builds is not an image that works. `reach version` covers
       # the binary; `command -v ssh` covers the reason this image is not FROM
       # scratch, since without an ssh client every transport fails at the first
